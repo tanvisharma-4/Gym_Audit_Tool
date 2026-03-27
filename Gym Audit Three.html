@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Gym Audit Tool</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:#0f0f1a;color:#e2e8f0;min-height:100vh;}
+.wrap{max-width:720px;margin:0 auto;padding:16px 12px 40px;}
+
+/* HEADER */
+.header{border-radius:20px;padding:28px 24px;margin-bottom:20px;position:relative;overflow:hidden;}
+.header.audit-header{background:linear-gradient(135deg,#4f46e5,#7c3aed,#a855f7);}
+.header.feedback-header{background:linear-gradient(135deg,#0ea5e9,#6366f1,#a855f7);}
+.header.dash-audit-header{background:linear-gradient(135deg,#059669,#0d9488,#0891b2);}
+.header.dash-fb-header{background:linear-gradient(135deg,#db2777,#9333ea,#6366f1);}
+.header::before{content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.07);}
+.header::after{content:'';position:absolute;bottom:-60px;left:-30px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.05);}
+.header h1{font-size:22px;font-weight:900;color:#fff;position:relative;z-index:1;}
+.header p{font-size:13px;color:rgba(255,255,255,.75);margin-top:4px;position:relative;z-index:1;}
+
+/* NAV */
+.nav{display:flex;gap:6px;margin-bottom:20px;background:#1e1e2e;border-radius:14px;padding:6px;border:1px solid #2d2d3f;}
+.nav-btn{flex:1;padding:10px 6px;border:none;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;background:none;color:#64748b;transition:all .2s;font-family:'Inter',sans-serif;}
+.nav-btn.active{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 4px 12px rgba(99,102,241,.4);}
+
+/* CARDS */
+.card{background:#1e1e2e;border:1px solid #2d2d3f;border-radius:16px;padding:20px;margin-bottom:16px;}
+.card h2{font-size:14px;font-weight:700;margin-bottom:16px;color:#a5b4fc;}
+
+/* INPUTS */
+label.lbl{font-size:10px;font-weight:700;color:#64748b;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.8px;}
+input,select,textarea{width:100%;padding:11px 14px;border-radius:10px;border:1.5px solid #2d2d3f;font-size:14px;background:#13131f;color:#e2e8f0;margin-bottom:14px;font-family:'Inter',sans-serif;transition:border-color .2s;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#6366f1;}
+select option{background:#1e1e2e;}
+textarea{resize:vertical;min-height:70px;}
+
+/* GRID */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* ACTION CARDS */
+.action-card{border:1.5px solid #2d2d3f;border-radius:16px;padding:24px 16px;text-align:center;cursor:pointer;background:#1e1e2e;transition:all .2s;position:relative;overflow:hidden;}
+.action-card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .2s;}
+.action-card.audit-card::before{background:linear-gradient(135deg,rgba(79,70,229,.15),rgba(124,58,237,.15));}
+.action-card.fb-card::before{background:linear-gradient(135deg,rgba(14,165,233,.15),rgba(168,85,247,.15));}
+.action-card:hover::before{opacity:1;}
+.action-card:hover{border-color:#6366f1;transform:translateY(-2px);box-shadow:0 8px 24px rgba(99,102,241,.2);}
+.action-card.disabled{opacity:.4;cursor:not-allowed;transform:none!important;box-shadow:none!important;}
+.action-card .icon{font-size:36px;position:relative;z-index:1;}
+.action-card .act-title{font-weight:800;font-size:15px;margin-top:8px;position:relative;z-index:1;}
+.action-card.audit-card .act-title{background:linear-gradient(135deg,#818cf8,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.action-card.fb-card .act-title{background:linear-gradient(135deg,#38bdf8,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.action-card .sub{font-size:12px;color:#64748b;margin-top:4px;position:relative;z-index:1;}
+
+/* VISIT BADGE */
+.visit-badge{background:#1e1e2e;border:1px solid #2d2d3f;border-radius:12px;padding:12px 16px;margin-bottom:20px;font-size:13px;color:#a5b4fc;display:flex;gap:16px;flex-wrap:wrap;align-items:center;}
+
+/* BACK BTN */
+.back-btn{background:none;border:none;color:#818cf8;font-weight:600;font-size:14px;cursor:pointer;margin-bottom:16px;padding:0;display:flex;align-items:center;gap:6px;}
+.back-btn:hover{color:#a5b4fc;}
+
+/* CHECKLIST */
+.area-title{font-size:11px;font-weight:700;color:#818cf8;text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.checklist-group{background:#1e1e2e;border:1px solid #2d2d3f;border-radius:14px;overflow:hidden;margin-bottom:16px;}
+.checklist-item{padding:14px 16px;border-bottom:1px solid #2d2d3f;}
+.checklist-item:last-child{border-bottom:none;}
+.item-label{font-size:14px;margin-bottom:10px;color:#e2e8f0;}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.pill{padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid #2d2d3f;background:#13131f;color:#64748b;transition:all .15s;}
+.pill.good.active{border-color:#22c55e;background:rgba(34,197,94,.12);color:#22c55e;}
+.pill.needs.active{border-color:#f59e0b;background:rgba(245,158,11,.12);color:#f59e0b;}
+.pill.poor.active{border-color:#ef4444;background:rgba(239,68,68,.12);color:#ef4444;}
+.area-media{margin:4px 16px 14px;background:#13131f;border-radius:10px;border:1px dashed #2d2d3f;padding:12px;}
+.media-preview{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+.media-thumb{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #2d2d3f;}
+.media-thumb-video{width:64px;height:64px;border-radius:8px;border:1px solid #2d2d3f;background:#0f0f1a;display:flex;align-items:center;justify-content:center;font-size:22px;}
+.upload-status{font-size:11px;color:#64748b;margin-top:6px;}
+
+/* STARS */
+.stars{display:flex;gap:6px;}
+.star{font-size:34px;cursor:pointer;color:#2d2d3f;transition:all .15s;}
+.star.on{color:#f59e0b;text-shadow:0 0 12px rgba(245,158,11,.5);}
+.star:hover{transform:scale(1.2);}
+
+/* Q BLOCKS */
+.q-block{padding:20px;border-bottom:1px solid #2d2d3f;}
+.q-block:last-child{border-bottom:none;}
+.q-num{display:inline-block;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:2px 8px;margin-bottom:8px;}
+.q-label{font-size:14px;font-weight:600;margin-bottom:12px;color:#e2e8f0;}
+
+/* MEMBER SECTION */
+.member-section{background:#13131f;border-radius:12px;border:1px solid #2d2d3f;padding:14px;margin-top:12px;}
+.member-section .lbl{color:#64748b;}
+
+/* SUBMIT BTN */
+.submit-btn{width:100%;padding:15px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border:none;border-radius:14px;font-weight:800;font-size:16px;cursor:pointer;transition:all .2s;margin-top:6px;font-family:'Inter',sans-serif;box-shadow:0 4px 16px rgba(99,102,241,.35);}
+.submit-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(99,102,241,.45);}
+.submit-btn:disabled{background:#2d2d3f;color:#64748b;cursor:not-allowed;transform:none;box-shadow:none;}
+.hint{text-align:center;font-size:12px;color:#64748b;margin-top:10px;}
+
+/* SUCCESS */
+.success{text-align:center;padding:50px 20px;}
+.success .tick{font-size:70px;animation:pop .4s ease;}
+@keyframes pop{0%{transform:scale(0)}80%{transform:scale(1.15)}100%{transform:scale(1)}}
+.success h2{font-size:22px;font-weight:900;margin-top:16px;background:linear-gradient(135deg,#818cf8,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.success p{color:#64748b;margin-top:8px;font-size:14px;}
+.btn-purple{width:100%;padding:15px;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:14px;font-weight:800;font-size:16px;cursor:pointer;margin-top:12px;font-family:'Inter',sans-serif;}
+.btn-grey{width:100%;padding:15px;background:#1e1e2e;color:#94a3b8;border:1px solid #2d2d3f;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer;margin-top:10px;font-family:'Inter',sans-serif;}
+
+/* DASHBOARD */
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px;}
+.stat-card{background:#1e1e2e;border:1px solid #2d2d3f;border-radius:14px;padding:18px;text-align:center;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;background:rgba(99,102,241,.08);}
+.stat-num{font-size:32px;font-weight:900;}
+.stat-label{font-size:11px;color:#64748b;margin-top:4px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+.chart-card{background:#1e1e2e;border:1px solid #2d2d3f;border-radius:14px;padding:18px;margin-bottom:14px;}
+.chart-card h3{font-size:13px;font-weight:700;color:#94a3b8;margin-bottom:14px;text-transform:uppercase;letter-spacing:.5px;}
+.progress-bar-wrap{background:#13131f;border-radius:8px;height:8px;overflow:hidden;margin-top:4px;}
+.progress-bar{height:8px;border-radius:8px;transition:width .6s ease;}
+.center-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #2d2d3f;font-size:13px;}
+.center-row:last-child{border-bottom:none;}
+.poor-list{background:#1e1e2e;border:1px solid rgba(239,68,68,.3);border-radius:12px;overflow:hidden;}
+.poor-item{padding:12px 16px;border-bottom:1px solid #2d2d3f;font-size:13px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.poor-item:last-child{border-bottom:none;}
+.poor-badge{background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.3);border-radius:10px;padding:3px 10px;font-size:11px;font-weight:700;white-space:nowrap;}
+.low-list{background:#1e1e2e;border:1px solid rgba(245,158,11,.3);border-radius:12px;overflow:hidden;}
+.low-item{padding:12px 16px;border-bottom:1px solid #2d2d3f;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.low-item:last-child{border-bottom:none;}
+.low-badge{background:rgba(245,158,11,.15);color:#f59e0b;border:1px solid rgba(245,158,11,.3);border-radius:10px;padding:3px 10px;font-size:11px;font-weight:700;}
+.empty{text-align:center;color:#64748b;padding:30px;font-size:14px;}
+.dash-section-title{font-size:14px;font-weight:700;margin-bottom:12px;color:#e2e8f0;}
+.uploading-overlay{font-size:13px;color:#818cf8;font-weight:600;text-align:center;padding:10px;background:#1e1e2e;border-radius:10px;margin-bottom:10px;border:1px solid #2d2d3f;}
+#screen-home,#screen-audit,#screen-feedback,#screen-success,#screen-dash-audit,#screen-dash-feedback{display:none;}
+.active-screen{display:block!important;}
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:#0f0f1a;}
+::-webkit-scrollbar-thumb{background:#2d2d3f;border-radius:3px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- HOME -->
+<div id="screen-home" class="active-screen">
+  <div class="header audit-header"><h1>🏋️ Gym Audit Tool</h1><p>Field Inspection & Customer Feedback Platform</p></div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="showScreen('screen-home')">🏠 Home</button>
+    <button class="nav-btn" onclick="openDash('audit')">📋 Audit</button>
+    <button class="nav-btn" onclick="openDash('feedback')">⭐ Feedback</button>
+  </div>
+  <div class="card">
+    <h2>📍 Visit Details</h2>
+    <label class="lbl">Your Name *</label>
+    <input id="inspector" type="text" placeholder="Enter your name"/>
+    <label class="lbl">Date (IST) *</label>
+    <input id="visit-date" type="date"/>
+    <label class="lbl">Select Center *</label>
+    <select id="center">
+      <option value="">-- Select a center --</option>
+      <option>Gold's Ecoworld, Bellandur</option>
+      <option>Gold's Sarjapur</option>
+      <option>Gold's Yellanhalli</option>
+      <option>Fitness First Whitefield</option>
+      <option>Fitness First Indiranagar</option>
+      <option>Reset Koramangala</option>
+    </select>
+  </div>
+  <div class="grid2">
+    <div class="action-card audit-card" id="btn-audit" onclick="goAudit()">
+      <div class="icon">📋</div><div class="act-title">Audit</div><div class="sub">Inspect the center checklist</div>
+    </div>
+    <div class="action-card fb-card" id="btn-feedback" onclick="goFeedback()">
+      <div class="icon">⭐</div><div class="act-title">Customer Feedback</div><div class="sub">Collect member ratings</div>
+    </div>
+  </div>
+  <div class="hint" id="home-hint">Please fill in your name, date and center to continue.</div>
+</div>
+
+<!-- AUDIT -->
+<div id="screen-audit">
+  <button class="back-btn" onclick="goHome()">← Back to Home</button>
+  <div class="header audit-header"><h1>📋 Inspection Checklist</h1><p id="audit-header-sub"></p></div>
+  <div class="visit-badge" id="audit-badge"></div>
+  <div id="checklist-container"></div>
+  <div id="audit-uploading" class="uploading-overlay" style="display:none">⏳ Uploading media, please wait…</div>
+  <button class="submit-btn" id="audit-submit-btn" onclick="submitAudit()" disabled>Submit Audit Report</button>
+  <div class="hint" id="audit-hint">Please rate all checklist items before submitting.</div>
+</div>
+
+<!-- FEEDBACK -->
+<div id="screen-feedback">
+  <button class="back-btn" onclick="goHome()">← Back to Home</button>
+  <div class="header feedback-header"><h1>⭐ Customer Feedback</h1><p id="feedback-header-sub"></p></div>
+  <div class="visit-badge" id="feedback-badge"></div>
+
+  <!-- Member Info -->
+  <div class="card">
+    <h2>👤 Member Details</h2>
+    <label class="lbl">Member Name *</label>
+    <input id="member-name" type="text" placeholder="Enter member's name"/>
+    <label class="lbl">What did the member say?</label>
+    <textarea id="member-notes" placeholder="Note down any feedback, comments or suggestions shared by the member…"></textarea>
+  </div>
+
+  <!-- Ratings -->
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div class="q-block">
+      <div class="q-num">Q1</div>
+      <div class="q-label">Overall experience with the center</div>
+      <div class="stars" id="stars-q1"></div>
+      <textarea id="remarks-q1" placeholder="Specific remarks on overall experience (optional)" style="margin-top:12px;margin-bottom:0;"></textarea>
+    </div>
+    <div class="q-block">
+      <div class="q-num">Q2</div>
+      <div class="q-label">Experience with the staff</div>
+      <div class="stars" id="stars-q2"></div>
+      <textarea id="remarks-q2" placeholder="Specific remarks on staff (optional)" style="margin-top:12px;margin-bottom:0;"></textarea>
+    </div>
+    <div class="q-block">
+      <div class="q-num">Q3</div>
+      <div class="q-label">Experience with facilities & equipment</div>
+      <div class="stars" id="stars-q3"></div>
+      <textarea id="remarks-q3" placeholder="Specific remarks on facilities (optional)" style="margin-top:12px;margin-bottom:0;"></textarea>
+    </div>
+  </div>
+  <button class="submit-btn" id="feedback-submit-btn" onclick="submitFeedback()" disabled>Submit Feedback</button>
+  <div class="hint" id="feedback-hint">Please enter member name and rate all 3 questions.</div>
+</div>
+
+<!-- SUCCESS -->
+<div id="screen-success">
+  <div class="success">
+    <div class="tick">✅</div>
+    <h2 id="success-title"></h2>
+    <p id="success-sub"></p>
+    <button class="btn-purple" id="success-extra-btn" style="display:none"></button>
+    <button class="btn-grey" onclick="goHome()">← Back to Home</button>
+  </div>
+</div>
+
+<!-- AUDIT DASHBOARD -->
+<div id="screen-dash-audit">
+  <button class="back-btn" onclick="goHome()">← Back to Home</button>
+  <div class="header dash-audit-header"><h1>📋 Audit Dashboard</h1><p>Inspection trends & checklist performance</p></div>
+  <div id="dash-audit-content"></div>
+</div>
+
+<!-- FEEDBACK DASHBOARD -->
+<div id="screen-dash-feedback">
+  <button class="back-btn" onclick="goHome()">← Back to Home</button>
+  <div class="header dash-fb-header"><h1>⭐ Feedback Dashboard</h1><p>Customer ratings & member insights</p></div>
+  <div id="dash-feedback-content"></div>
+</div>
+
+</div>
+<script>
+const SCRIPT_URL="https://script.google.com/macros/s/AKfycbxa7HvZ2yGrKigPmqTyO3lCl5rdM3VGFYC76vVoGJ8eoMw6QBLddKiVSPyGPOo_rzA/exec";
+const CHECKLIST=[
+  {id:"hk1",area:"Housekeeping",label:"Floors are clean and dry"},
+  {id:"hk2",area:"Housekeeping",label:"Waste bins emptied and lined"},
+  {id:"hk3",area:"Housekeeping",label:"Surfaces wiped and tidy"},
+  {id:"eq1",area:"Equipment",label:"All equipment functional"},
+  {id:"eq2",area:"Equipment",label:"No damaged or unsafe equipment"},
+  {id:"eq3",area:"Equipment",label:"Equipment properly arranged"},
+  {id:"ac1",area:"AC & Ventilation",label:"AC units working properly"},
+  {id:"ac2",area:"AC & Ventilation",label:"Adequate airflow throughout"},
+  {id:"ac3",area:"AC & Ventilation",label:"No foul or stale odor"},
+  {id:"cl1",area:"Cleanliness",label:"Changing rooms clean"},
+  {id:"cl2",area:"Cleanliness",label:"Toilets stocked and sanitized"},
+  {id:"cl3",area:"Cleanliness",label:"Gym floor sanitized"},
+  {id:"tr1",area:"Trainer Support",label:"Trainers present on floor"},
+  {id:"tr2",area:"Trainer Support",label:"Trainers actively assisting members"},
+  {id:"tr3",area:"Trainer Support",label:"Trainers professionally dressed"},
+  {id:"cm1",area:"Center Manager",label:"Manager present at front desk"},
+  {id:"cm2",area:"Center Manager",label:"Manager visible and approachable"},
+];
+const AREAS=[...new Set(CHECKLIST.map(i=>i.area))];
+const AREA_ICONS={"Housekeeping":"🧹","Equipment":"🏋️","AC & Ventilation":"❄️","Cleanliness":"🚿","Trainer Support":"👟","Center Manager":"🪑"};
+
+let visit={},checklistState={},checklistRemarks={},mediaFiles={},mediaURLs={};
+let ratings={q1:0,q2:0,q3:0},feedbackCount=1;
+let auditData=[],feedbackData=[];
+
+function getISTDate(){return new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});}
+function getISTTimestamp(){return new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"});}
+document.getElementById("visit-date").value=getISTDate();
+
+function showScreen(id){
+  ["screen-home","screen-audit","screen-feedback","screen-success","screen-dash-audit","screen-dash-feedback"]
+    .forEach(s=>document.getElementById(s).classList.remove("active-screen"));
+  document.getElementById(id).classList.add("active-screen");
+  window.scrollTo(0,0);
+}
+
+function checkHome(){
+  const ok=document.getElementById("inspector").value.trim()&&document.getElementById("visit-date").value&&document.getElementById("center").value;
+  document.getElementById("btn-audit").classList.toggle("disabled",!ok);
+  document.getElementById("btn-feedback").classList.toggle("disabled",!ok);
+  document.getElementById("home-hint").style.display=ok?"none":"block";
+}
+document.getElementById("inspector").addEventListener("input",checkHome);
+document.getElementById("visit-date").addEventListener("change",checkHome);
+document.getElementById("center").addEventListener("change",checkHome);
+checkHome();
+
+function getVisit(){return{inspector:document.getElementById("inspector").value.trim(),date:document.getElementById("visit-date").value,center:document.getElementById("center").value};}
+
+function setBadge(elId,v,extra){
+  document.getElementById(elId).innerHTML=`<span>📅 ${v.date}</span><span>📍 ${v.center}</span><span>👤 ${v.inspector}</span>${extra?`<span style="font-weight:700;color:#c084fc">${extra}</span>`:""}`;
+}
+
+// ── AUDIT ──
+function goAudit(){
+  if(document.getElementById("btn-audit").classList.contains("disabled"))return;
+  visit=getVisit();checklistState={};checklistRemarks={};mediaFiles={};mediaURLs={};
+  setBadge("audit-badge",visit);
+  document.getElementById("audit-header-sub").textContent=`${visit.center} · ${visit.date}`;
+  buildChecklist();
+  showScreen("screen-audit");
+}
+
+function buildChecklist(){
+  const c=document.getElementById("checklist-container");c.innerHTML="";
+  AREAS.forEach(area=>{
+    const items=CHECKLIST.filter(i=>i.area===area);
+    const areaId=area.replace(/[^a-z0-9]/gi,"_");
+    c.innerHTML+=`
+    <div class="area-title">${AREA_ICONS[area]||"📌"} ${area}</div>
+    <div class="checklist-group">
+      ${items.map(item=>`
+        <div class="checklist-item">
+          <div class="item-label">${item.label}</div>
+          <div class="pills">
+            <span class="pill good" onclick="setCheck('${item.id}','Good',this)">✅ Good</span>
+            <span class="pill needs" onclick="setCheck('${item.id}','Needs Attention',this)">⚠️ Needs Attention</span>
+            <span class="pill poor" onclick="setCheck('${item.id}','Poor',this)">❌ Poor</span>
+          </div>
+          <textarea placeholder="Remarks for this item (optional)" onchange="checklistRemarks['${item.id}']=this.value" style="margin-bottom:0;font-size:13px;min-height:55px;"></textarea>
+        </div>`).join("")}
+      <div class="area-media">
+        <label class="lbl">📷 Photo / Video for ${area}</label>
+        <input type="file" accept="image/*,video/*" multiple onchange="handleMedia('${areaId}',this)" style="margin-bottom:4px;color:#94a3b8;"/>
+        <div class="media-preview" id="preview-${areaId}"></div>
+        <div class="upload-status" id="status-${areaId}"></div>
+      </div>
+    </div>`;
+  });
+}
+
+function handleMedia(areaId,input){
+  if(!mediaFiles[areaId])mediaFiles[areaId]=[];
+  Array.from(input.files).forEach(f=>mediaFiles[areaId].push(f));
+  const prev=document.getElementById(`preview-${areaId}`);prev.innerHTML="";
+  mediaFiles[areaId].forEach(f=>{
+    if(f.type.startsWith("image/")){
+      const img=document.createElement("img");img.className="media-thumb";img.src=URL.createObjectURL(f);prev.appendChild(img);
+    }else{
+      const div=document.createElement("div");div.className="media-thumb-video";div.textContent="🎥";prev.appendChild(div);
+    }
+  });
+}
+
+async function uploadMedia(){
+  for(const areaId of Object.keys(mediaFiles)){
+    const files=mediaFiles[areaId];if(!files||!files.length)continue;
+    document.getElementById(`status-${areaId}`).textContent=`Uploading ${files.length} file(s)…`;
+    const urls=[];
+    for(const file of files){
+      try{
+        const b64=await fileToBase64(file);
+        const resp=await fetch(SCRIPT_URL,{method:"POST",mode:"cors",headers:{"Content-Type":"text/plain"},
+          body:JSON.stringify({type:"media",base64:b64,mimeType:file.type,filename:`${areaId}_${Date.now()}_${file.name}`})});
+        const json=await resp.json();
+        if(json.url)urls.push(json.url);
+      }catch(e){console.error(e);}
+    }
+    mediaURLs[areaId]=urls.join(", ");
+    document.getElementById(`status-${areaId}`).textContent=urls.length?`✅ ${urls.length} file(s) uploaded`:"⚠️ Upload failed";
+  }
+}
+
+function fileToBase64(file){
+  return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(",")[1]);r.onerror=rej;r.readAsDataURL(file);});
+}
+
+function setCheck(id,val,el){
+  checklistState[id]=val;
+  el.closest(".pills").querySelectorAll(".pill").forEach(p=>p.classList.remove("active"));
+  el.classList.add("active");
+  checkAuditReady();
+}
+
+function checkAuditReady(){
+  const done=CHECKLIST.every(i=>checklistState[i.id]);
+  document.getElementById("audit-submit-btn").disabled=!done;
+  document.getElementById("audit-hint").style.display=done?"none":"block";
+}
+
+async function submitAudit(){
+  const btn=document.getElementById("audit-submit-btn");
+  btn.disabled=true;btn.textContent="Uploading media…";
+  document.getElementById("audit-uploading").style.display="block";
+  await uploadMedia();
+  btn.textContent="Submitting…";
+  const ts=getISTTimestamp();
+  const rows=CHECKLIST.map(item=>{
+    const areaId=item.area.replace(/[^a-z0-9]/gi,"_");
+    return[visit.date,visit.center,visit.inspector,item.area,item.label,checklistState[item.id]||"",checklistRemarks[item.id]||"",mediaURLs[areaId]||"",ts];
+  });
+  await sendToSheets({type:"audit",rows});
+  rows.forEach(r=>auditData.push({date:r[0],center:r[1],inspector:r[2],area:r[3],item:r[4],rating:r[5],remarks:r[6],media:r[7]}));
+  document.getElementById("audit-uploading").style.display="none";
+  showSuccess("Audit Submitted! 🎉","Checklist & media saved to Google Sheets.",null);
+}
+
+// ── FEEDBACK ──
+function goFeedback(){
+  if(document.getElementById("btn-feedback").classList.contains("disabled"))return;
+  visit=getVisit();ratings={q1:0,q2:0,q3:0};
+  document.getElementById("member-name").value="";
+  document.getElementById("member-notes").value="";
+  setBadge("feedback-badge",visit,`Feedback #${feedbackCount}`);
+  document.getElementById("feedback-header-sub").textContent=`${visit.center} · Feedback #${feedbackCount}`;
+  buildStars();
+  ["q1","q2","q3"].forEach(q=>document.getElementById(`remarks-${q}`).value="");
+  showScreen("screen-feedback");
+}
+
+function buildStars(){
+  ["q1","q2","q3"].forEach(q=>{
+    document.getElementById(`stars-${q}`).innerHTML=[1,2,3,4,5].map(s=>
+      `<span class="star" data-q="${q}" data-v="${s}" onclick="setStar('${q}',${s})">★</span>`).join("");
+  });
+}
+
+function setStar(q,v){
+  ratings[q]=v;
+  document.querySelectorAll(`[data-q="${q}"]`).forEach(s=>s.classList.toggle("on",parseInt(s.dataset.v)<=v));
+  checkFeedbackReady();
+}
+
+function checkFeedbackReady(){
+  const memberOk=document.getElementById("member-name").value.trim();
+  const done=memberOk&&ratings.q1>0&&ratings.q2>0&&ratings.q3>0;
+  document.getElementById("feedback-submit-btn").disabled=!done;
+  document.getElementById("feedback-hint").style.display=done?"none":"block";
+}
+document.getElementById("member-name").addEventListener("input",checkFeedbackReady);
+
+async function submitFeedback(){
+  const btn=document.getElementById("feedback-submit-btn");
+  btn.disabled=true;btn.textContent="Submitting…";
+  const ts=getISTTimestamp();
+  const memberName=document.getElementById("member-name").value.trim();
+  const memberNotes=document.getElementById("member-notes").value;
+  const r1=document.getElementById("remarks-q1").value;
+  const r2=document.getElementById("remarks-q2").value;
+  const r3=document.getElementById("remarks-q3").value;
+  const row=[visit.date,visit.center,visit.inspector,feedbackCount,memberName,memberNotes,ratings.q1,r1,ratings.q2,r2,ratings.q3,r3,ts];
+  await sendToSheets({type:"feedback",row});
+  feedbackData.push({date:visit.date,center:visit.center,inspector:visit.inspector,num:feedbackCount,member:memberName,notes:memberNotes,q1:ratings.q1,q2:ratings.q2,q3:ratings.q3});
+  showSuccess(`Feedback #${feedbackCount} Saved! ⭐`,`${memberName}'s feedback recorded.`,
+    {label:"➕ Collect Another Feedback",action:()=>{feedbackCount++;goFeedback();}});
+}
+
+async function sendToSheets(payload){
+  try{await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(payload)});}
+  catch(e){console.error(e);}
+}
+
+function showSuccess(title,sub,extraBtn){
+  document.getElementById("success-title").textContent=title;
+  document.getElementById("success-sub").textContent=sub;
+  const eb=document.getElementById("success-extra-btn");
+  if(extraBtn){eb.style.display="block";eb.textContent=extraBtn.label;eb.onclick=extraBtn.action;}
+  else eb.style.display="none";
+  showScreen("screen-success");
+}
+
+function goHome(){feedbackCount=1;showScreen("screen-home");}
+
+// ── DASHBOARDS ──
+let chartInstances={};
+function destroyChart(id){if(chartInstances[id]){chartInstances[id].destroy();delete chartInstances[id];}}
+
+const chartDefaults={color:"#94a3b8",borderColor:"#2d2d3f",gridColor:"rgba(255,255,255,.05)"};
+
+function openDash(type){
+  if(type==="audit"){renderAuditDash();showScreen("screen-dash-audit");}
+  else{renderFeedbackDash();showScreen("screen-dash-feedback");}
+}
+
+function renderAuditDash(){
+  const el=document.getElementById("dash-audit-content");
+  if(!auditData.length){el.innerHTML='<div class="empty">No audit data yet. Submit an audit to see the dashboard.</div>';return;}
+  const total=auditData.length;
+  const good=auditData.filter(d=>d.rating==="Good").length;
+  const poor=auditData.filter(d=>d.rating==="Poor").length;
+  const needs=auditData.filter(d=>d.rating==="Needs Attention").length;
+  const pct=v=>total?Math.round(v/total*100):0;
+  const centers=[...new Set(auditData.map(d=>d.center))];
+  const centerRows=centers.map(c=>{
+    const cd=auditData.filter(d=>d.center===c);
+    return{center:c,pct:Math.round(cd.filter(d=>d.rating==="Good").length/cd.length*100)};
+  }).sort((a,b)=>b.pct-a.pct);
+  const areaRows=AREAS.map(a=>{
+    const ad=auditData.filter(d=>d.area===a);
+    return{area:a,pct:ad.length?Math.round(ad.filter(d=>d.rating==="Good").length/ad.length*100):0};
+  });
+  const poorItems=auditData.filter(d=>d.rating==="Poor").slice(-20).reverse();
+
+  el.innerHTML=`
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-num" style="color:#818cf8">${total}</div><div class="stat-label">Total Checks</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#22c55e">${pct(good)}%</div><div class="stat-label">Good Rate</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#f59e0b">${pct(needs)}%</div><div class="stat-label">Needs Attention</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#ef4444">${pct(poor)}%</div><div class="stat-label">Poor Rate</div></div>
+  </div>
+  <div class="chart-card"><h3>Pass Rate by Center</h3>
+    ${centerRows.map(r=>`
+      <div style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span style="color:#e2e8f0">${r.center}</span><span style="font-weight:700;color:${r.pct>=80?"#22c55e":r.pct>=60?"#f59e0b":"#ef4444"}">${r.pct}%</span></div>
+        <div class="progress-bar-wrap"><div class="progress-bar" style="width:${r.pct}%;background:${r.pct>=80?"#22c55e":r.pct>=60?"#f59e0b":"#ef4444"}"></div></div>
+      </div>`).join("")}
+  </div>
+  <div class="chart-card"><h3>Pass Rate by Area</h3><canvas id="chart-area" height="200"></canvas></div>
+  <div class="dash-section-title" style="color:#ef4444;margin-bottom:10px;">⚠️ Flagged Poor Items</div>
+  ${poorItems.length?`<div class="poor-list">${poorItems.map(d=>`
+    <div class="poor-item">
+      <div><div style="font-weight:600;color:#e2e8f0">${d.item}</div>
+      <div style="color:#64748b;font-size:12px;margin-top:2px;">${d.center} · ${d.date}${d.remarks?` · "${d.remarks}"`:""}</div></div>
+      <span class="poor-badge">Poor</span>
+    </div>`).join("")}</div>`:'<div class="empty">No poor items 🎉</div>'}`;
+
+  destroyChart("chart-area");
+  chartInstances["chart-area"]=new Chart(document.getElementById("chart-area"),{
+    type:"bar",
+    data:{labels:areaRows.map(r=>r.area),datasets:[{data:areaRows.map(r=>r.pct),backgroundColor:areaRows.map(r=>r.pct>=80?"rgba(34,197,94,.8)":r.pct>=60?"rgba(245,158,11,.8)":"rgba(239,68,68,.8)"),borderRadius:8,borderSkipped:false}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+"%",color:"#64748b"},grid:{color:"rgba(255,255,255,.05)"}},x:{ticks:{color:"#64748b"},grid:{display:false}}}}
+  });
+}
+
+function renderFeedbackDash(){
+  const el=document.getElementById("dash-feedback-content");
+  if(!feedbackData.length){el.innerHTML='<div class="empty">No feedback data yet. Collect feedback to see the dashboard.</div>';return;}
+  const avg=arr=>arr.length?(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1):0;
+  const allQ1=feedbackData.map(d=>d.q1),allQ2=feedbackData.map(d=>d.q2),allQ3=feedbackData.map(d=>d.q3);
+  const overall=feedbackData.map(d=>(d.q1+d.q2+d.q3)/3);
+  const centers=[...new Set(feedbackData.map(d=>d.center))];
+  const centerRows=centers.map(c=>{
+    const cd=feedbackData.filter(d=>d.center===c);
+    return{center:c,avg:avg(cd.map(d=>(d.q1+d.q2+d.q3)/3)),count:cd.length};
+  }).sort((a,b)=>b.avg-a.avg);
+  const byDate={};
+  feedbackData.forEach(d=>{byDate[d.date]=(byDate[d.date]||0)+1;});
+  const dateLabels=Object.keys(byDate).sort();
+  const trendByDate={};
+  feedbackData.forEach(d=>{if(!trendByDate[d.date])trendByDate[d.date]=[];trendByDate[d.date].push((d.q1+d.q2+d.q3)/3);});
+  const lowVisits=feedbackData.filter(d=>(d.q1+d.q2+d.q3)/3<3).slice(-10).reverse();
+
+  el.innerHTML=`
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-num" style="color:#c084fc">${feedbackData.length}</div><div class="stat-label">Total Feedbacks</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#f59e0b">${avg(overall)} ⭐</div><div class="stat-label">Overall Avg</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#38bdf8">${avg(allQ1)} ⭐</div><div class="stat-label">Center Avg</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#a78bfa">${avg(allQ2)} ⭐</div><div class="stat-label">Staff Avg</div></div>
+  </div>
+  <div class="chart-card"><h3>Average Rating by Center</h3>
+    ${centerRows.map(r=>`
+      <div class="center-row">
+        <span style="color:#e2e8f0">${r.center} <span style="color:#64748b;font-size:11px">(${r.count})</span></span>
+        <span style="font-weight:700;color:#f59e0b">${r.avg} ⭐</span>
+      </div>`).join("")}
+  </div>
+  <div class="chart-card"><h3>Feedbacks Collected Per Day</h3><canvas id="chart-perday" height="160"></canvas></div>
+  <div class="chart-card"><h3>Rating Trend Over Time</h3><canvas id="chart-trend" height="160"></canvas></div>
+  <div class="dash-section-title" style="color:#f59e0b;margin-bottom:10px;">⚠️ Low Rated Visits (below 3 ⭐)</div>
+  ${lowVisits.length?`<div class="low-list">${lowVisits.map(d=>`
+    <div class="low-item">
+      <div>
+        <div style="font-weight:600;color:#e2e8f0">${d.member||"Unknown member"} · ${d.center}</div>
+        <div style="color:#64748b;font-size:12px;margin-top:2px;">${d.date} · ${d.inspector}${d.notes?` · "${d.notes}"`:""}</div>
+      </div>
+      <span class="low-badge">${((d.q1+d.q2+d.q3)/3).toFixed(1)} ⭐</span>
+    </div>`).join("")}</div>`:'<div class="empty">No low-rated visits 🎉</div>'}`;
+
+  destroyChart("chart-perday");
+  chartInstances["chart-perday"]=new Chart(document.getElementById("chart-perday"),{
+    type:"bar",
+    data:{labels:dateLabels,datasets:[{data:dateLabels.map(d=>byDate[d]),backgroundColor:"rgba(168,85,247,.7)",borderRadius:8,borderSkipped:false,label:"Feedbacks"}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{ticks:{stepSize:1,color:"#64748b"},grid:{color:"rgba(255,255,255,.05)"}},x:{ticks:{color:"#64748b"},grid:{display:false}}}}
+  });
+
+  destroyChart("chart-trend");
+  chartInstances["chart-trend"]=new Chart(document.getElementById("chart-trend"),{
+    type:"line",
+    data:{labels:dateLabels,datasets:[{data:dateLabels.map(d=>avg(trendByDate[d])),borderColor:"#6366f1",backgroundColor:"rgba(99,102,241,.15)",fill:true,tension:.4,pointRadius:5,pointBackgroundColor:"#6366f1",label:"Avg Rating"}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{min:1,max:5,ticks:{color:"#64748b"},grid:{color:"rgba(255,255,255,.05)"}},x:{ticks:{color:"#64748b"},grid:{display:false}}}}
+  });
+}
+</script>
+</body>
+</html>
